@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Copy, KeyRound, Loader2, MoreHorizontal, Pencil, Power, RefreshCw, Search, ShieldCheck, UserCog, UserPlus,
+  Eye, EyeOff, KeyRound, Loader2, MoreHorizontal, Pencil, Power, Search, ShieldCheck, UserCog, UserPlus,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { AdminUser, Role } from "@/integrations/supabase/types";
@@ -25,7 +25,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { ConfirmDialog, EmptyState, ErrorState, PageHeader, StatusBadge, TableSkeleton } from "@/components/admin/shared";
 import { PermissionMatrix } from "@/components/admin/PermissionMatrix";
 import { AuditLog } from "@/components/admin/AuditLog";
-import { assignableRoles, canModifyUser, generatePassword, samePermissions } from "@/components/admin/utils";
+import { assignableRoles, canModifyUser, samePermissions } from "@/components/admin/utils";
 import { useAdminUserMutation, useAdminUsers } from "@/hooks/admin/useAdminUsers";
 
 type EditableRole = Exclude<Role, "owner">;
@@ -43,31 +43,32 @@ const RoleBadge = ({ role }: { role: Role }) => {
   return <Badge variant="outline" className={cn("whitespace-nowrap", tone[role])}>{t(`admin.role.${role}`)}</Badge>;
 };
 
-const secureRand = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 2 ** 32; };
 
-const PasswordField = ({ value, onChange, id }: { value: string; onChange: (v: string) => void; id: string }) => {
+const PasswordField = ({ value, onChange, id, placeholder, invalid }: {
+  value: string; onChange: (v: string) => void; id: string; placeholder?: string; invalid?: boolean;
+}) => {
   const { t } = useI18n();
+  const [show, setShow] = useState(false);
   return (
-    <div className="flex gap-2">
-      <Input id={id} value={value} onChange={(e) => onChange(e.target.value)} className="font-mono" autoComplete="new-password" />
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button type="button" variant="outline" size="icon" onClick={() => onChange(generatePassword(12, secureRand))} aria-label={t("admin.users.generate")}>
-            <RefreshCw className="h-4 w-4" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>{t("admin.users.generate")}</TooltipContent>
-      </Tooltip>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button type="button" variant="outline" size="icon" disabled={!value} onClick={async () => {
-            try { await navigator.clipboard.writeText(value); toast.success(t("admin.common.copied")); } catch { /* ignore */ }
-          }} aria-label={t("admin.common.copy")}>
-            <Copy className="h-4 w-4" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>{t("admin.common.copy")}</TooltipContent>
-      </Tooltip>
+    <div className="relative">
+      <Input
+        id={id}
+        type={show ? "text" : "password"}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        autoComplete="new-password"
+        placeholder={placeholder}
+        aria-invalid={invalid}
+        className="pr-11"
+      />
+      <Button
+        type="button" variant="ghost" size="icon"
+        className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-muted-foreground"
+        onClick={() => setShow((v) => !v)}
+        aria-label={show ? t("admin.users.hidePassword") : t("admin.users.showPassword")}
+      >
+        {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+      </Button>
     </div>
   );
 };
@@ -82,6 +83,7 @@ const CreateUserDialog = ({ open, onOpenChange }: { open: boolean; onOpenChange:
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [password2, setPassword2] = useState("");
   const [role, setRole] = useState<EditableRole>("staff");
   const [perms, setPerms] = useState<string[]>([]);
   const [touched, setTouched] = useState(false);
@@ -89,12 +91,12 @@ const CreateUserDialog = ({ open, onOpenChange }: { open: boolean; onOpenChange:
   useEffect(() => {
     if (open) {
       setName(""); setEmail(""); setPhone(""); setRole("staff"); setPerms([]); setTouched(false);
-      setPassword(generatePassword(12, secureRand));
+      setPassword(""); setPassword2("");
     }
   }, [open]);
 
   const phoneOk = !phone || !!normalizeSomaliPhone(phone);
-  const valid = name.trim().length >= 2 && EMAIL_RE.test(email.trim()) && password.length >= 8 && phoneOk;
+  const valid = name.trim().length >= 2 && EMAIL_RE.test(email.trim()) && password.length >= 8 && password === password2 && phoneOk;
 
   const submit = async () => {
     setTouched(true);
@@ -148,9 +150,14 @@ const CreateUserDialog = ({ open, onOpenChange }: { open: boolean; onOpenChange:
               </Select>
             </div>
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="u-pass">{t("admin.users.tempPassword")}</Label>
-              <PasswordField id="u-pass" value={password} onChange={setPassword} />
+              <Label htmlFor="u-pass">{t("admin.users.password")}</Label>
+              <PasswordField id="u-pass" value={password} onChange={setPassword} invalid={touched && password.length < 8} />
               <p className={cn("text-xs", touched && password.length < 8 ? "text-destructive" : "text-muted-foreground")}>{t("admin.users.passwordHint")}</p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="u-pass2">{t("admin.users.confirmPassword")}</Label>
+              <PasswordField id="u-pass2" value={password2} onChange={setPassword2} invalid={!!password2 && password !== password2} />
+              {!!password2 && password !== password2 && <p className="text-xs text-destructive">{t("admin.users.passwordMismatch")}</p>}
             </div>
           </div>
           {role === "staff" ? (
@@ -271,8 +278,9 @@ const ResetPasswordDialog = ({ user, onOpenChange }: { user: AdminUser | null; o
   const { t } = useI18n();
   const mut = useAdminUserMutation();
   const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
   const [done, setDone] = useState(false);
-  useEffect(() => { if (user) { setPw(generatePassword(12, secureRand)); setDone(false); } }, [user]);
+  useEffect(() => { if (user) { setPw(""); setPw2(""); setDone(false); } }, [user]);
   if (!user) return null;
   return (
     <Dialog open={!!user} onOpenChange={(o) => !mut.isPending && onOpenChange(o)}>
@@ -282,8 +290,11 @@ const ResetPasswordDialog = ({ user, onOpenChange }: { user: AdminUser | null; o
           <DialogDescription>{t("admin.users.resetDesc", { name: user.full_name || user.email || "" })}</DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
-          <Label htmlFor="r-pass">{t("admin.users.tempPassword")}</Label>
+          <Label htmlFor="r-pass">{t("admin.users.newPassword")}</Label>
           <PasswordField id="r-pass" value={pw} onChange={(v) => { setPw(v); setDone(false); }} />
+          <Label htmlFor="r-pass2" className="block pt-2">{t("admin.users.confirmPassword")}</Label>
+          <PasswordField id="r-pass2" value={pw2} onChange={(v) => { setPw2(v); setDone(false); }} invalid={!!pw2 && pw !== pw2} />
+          {!!pw2 && pw !== pw2 && <p className="text-xs text-destructive">{t("admin.users.passwordMismatch")}</p>}
           {done ? (
             <p className="text-xs text-success">{t("admin.users.resetDone")}</p>
           ) : <p className="text-xs text-muted-foreground">{t("admin.users.passwordHint")}</p>}
@@ -292,7 +303,7 @@ const ResetPasswordDialog = ({ user, onOpenChange }: { user: AdminUser | null; o
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={mut.isPending}>{done ? t("common.close") : t("common.cancel")}</Button>
           {!done && (
             <Button
-              disabled={mut.isPending || pw.length < 8}
+              disabled={mut.isPending || pw.length < 8 || pw !== pw2}
               onClick={async () => {
                 try {
                   await mut.mutateAsync({ action: "reset_password", user_id: user.id, password: pw });
