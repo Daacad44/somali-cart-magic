@@ -77,7 +77,7 @@ const CreateUserDialog = ({ open, onOpenChange }: { open: boolean; onOpenChange:
   const { t } = useI18n();
   const { profile } = useAuth();
   const mut = useAdminUserMutation();
-  const roles = assignableRoles(profile?.role).filter((r) => r !== "customer");
+  const roles = assignableRoles(profile?.role);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -317,7 +317,7 @@ const AdminUsers = () => {
   const users = useAdminUsers();
   const mut = useAdminUserMutation();
   const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState<string>("team");
+  const [roleFilter, setRoleFilter] = useState<string>(ALL);
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<AdminUser | null>(null);
   const [resetting, setResetting] = useState<AdminUser | null>(null);

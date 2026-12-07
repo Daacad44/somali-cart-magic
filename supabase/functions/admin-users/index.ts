@@ -179,8 +179,9 @@ async function listUsers(req: Request, caller: Caller): Promise<Response> {
   const { data: profiles, error } = await admin
     .from("profiles")
     .select("id, full_name, phone, email, role, is_active, created_at, updated_at")
-    .in("role", ["owner", "admin", "staff"])
-    .order("created_at", { ascending: true });
+    // Every account (customers included) so the owner/admins can promote anyone.
+    .order("created_at", { ascending: true })
+    .limit(5000);
   if (error) throw error;
 
   const rows = (profiles ?? []) as ProfileRow[];
