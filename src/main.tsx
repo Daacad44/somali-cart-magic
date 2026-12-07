@@ -2,6 +2,9 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import "./index.css";
+import { installTranslateGuard } from "./lib/dom-translate-guard";
+
+installTranslateGuard();
 
 // A lazily-loaded chunk from an older deployment can disappear after a new
 // deploy; reload once to pick up the current index.html instead of crashing.

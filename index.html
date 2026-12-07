@@ -1,7 +1,10 @@
 <!doctype html>
-<html lang="so">
+<html lang="so" translate="no">
   <head>
     <meta charset="UTF-8" />
+    <!-- The app has its own SO/EN switch; browser auto-translate rewrites DOM text
+         nodes behind React and crashes it (removeChild/insertBefore NotFoundError). -->
+    <meta name="google" content="notranslate" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Botan E-commerce — Dukaanka Online-ka</title>
     <meta name="description" content="Iibso alaab tayo leh, kuna bixi EVC Plus, ZAAD, SAHAL iyo WAAFI. Gaarsiin degdeg ah." />
@@ -44,7 +47,7 @@
     </script>
   </head>
 
-  <body>
+  <body class="notranslate">
     <div id="root">
       <div id="boot-msg" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,sans-serif;color:#1a2b4c;background:#f8f9fb">
         <p style="margin:0;font-size:14px;color:#5b6475">Waa la soo rarayaa…</p>
