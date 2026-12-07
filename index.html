@@ -16,10 +16,41 @@
     <meta name="twitter:title" content="Botan E-commerce" />
     <meta name="twitter:description" content="Dukaan online ah — ku bixi mobile money." />
     <meta name="twitter:image" content="/og-image.jpg" />
+    <script>
+      // Boot watchdog: if the app bundle fails to load or crashes before React
+      // mounts, show the reason instead of a blank page.
+      (function () {
+        var errs = [];
+        function note(m) { if (errs.length < 5) errs.push(String(m).slice(0, 300)); }
+        window.addEventListener("error", function (e) {
+          var t = e.target;
+          if (t && (t.tagName === "SCRIPT" || t.tagName === "LINK")) note("Load failed: " + (t.src || t.href));
+          else note((e.error && e.error.stack) || e.message);
+        }, true);
+        window.addEventListener("unhandledrejection", function (e) { note("Promise: " + ((e.reason && e.reason.message) || e.reason)); });
+        function show() {
+          if (window.__APP_MOUNTED__) return;
+          var el = document.getElementById("boot-msg");
+          if (!el) return;
+          el.innerHTML = "<p style='margin:0 0 8px;font-weight:600'>Bogga lama soo rari karo.</p>" +
+            "<p style='margin:0 0 12px;font-size:13px;color:#5b6475'>Hubi internetka, kadib dib u cusbooneysii.</p>" +
+            (errs.length ? "<pre style='text-align:left;white-space:pre-wrap;word-break:break-word;font-size:11px;background:#fff;border:1px solid #e3e6ec;border-radius:8px;padding:10px'>" +
+              errs.join("\n").replace(/[<&]/g, function (c) { return c === "<" ? "&lt;" : "&amp;"; }) + "</pre>" : "") +
+            "<button onclick='location.reload()' style='margin-top:8px;padding:10px 16px;border:0;border-radius:8px;background:#1a2b4c;color:#fff'>Dib u cusbooneysii</button>";
+        }
+        setTimeout(show, 10000);
+        window.addEventListener("error", function () { setTimeout(show, 1500); });
+      })();
+    </script>
   </head>
 
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot-msg" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,sans-serif;color:#1a2b4c;background:#f8f9fb">
+        <p style="margin:0;font-size:14px;color:#5b6475">Waa la soo rarayaa…</p>
+      </div>
+    </div>
+    <noscript>Fadlan daar JavaScript si aad u isticmaasho dukaankan. / Please enable JavaScript.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
